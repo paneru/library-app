@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Models;
+
+use Database\Factories\MemberFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable(['name', 'email', 'phone', 'joined_at'])]
+class Member extends Model
+{
+    /** @use HasFactory<MemberFactory> */
+    use HasFactory;
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'joined_at' => 'date',
+        ];
+    }
+
+    /**
+     * Every loan ever taken out by this member.
+     *
+     * @return HasMany<Loan, $this>
+     */
+    public function loans(): HasMany
+    {
+        return $this->hasMany(Loan::class);
+    }
+
+    /**
+     * Eager load the active loan count used by the borrowing limit.
+     *
+     * @param  Builder<Member>  $query
+     */
+    public function scopeWithActiveLoanCount(Builder $query): void
+    {
+        $query->withCount([
+            'loans as active_loans_count' => fn (Builder $loans) => $loans->active(),
+        ]);
+    }
+
+    /**
+     * The number of books this member currently has out.
+     */
+    public function activeLoansCount(): int
+    {
+        return (int) ($this->active_loans_count ?? $this->loans()->active()->count());
+    }
+
+    /**
+     * Determine whether this member has reached the borrowing limit.
+     */
+    public function hasReachedLoanLimit(): bool
+    {
+        return $this->activeLoansCount() >= config('library.max_active_loans_per_member');
+    }
+}
