@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\DeleteBookAction;
 use App\Http\Requests\StoreBookRequest;
 use App\Http\Requests\UpdateBookRequest;
 use App\Models\Author;
@@ -9,8 +10,6 @@ use App\Models\Book;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
-use App\Actions\DeleteBookAction;
 
 class BookController extends Controller
 {
@@ -104,14 +103,15 @@ class BookController extends Controller
      */
     public function destroy(Book $book, DeleteBookAction $deleteBook): RedirectResponse
     {
-        // Gate::authorize('delete', $book); TODO: enable once the AUTH is added to the app
+        // TODO: enable once AUTH is added to the app. Needs `use Illuminate\Support\Facades\Gate;`
+        // Gate::authorize('delete', $book);
 
         // If an exception is thrown inside execute(), Laravel automatically renders the redirect
         // Throws exception -> handled by bootstrap/app.php -> redirects back with 302 + session error
         $deleteBook->execute($book);
 
         return redirect()
-        ->route('books.index')
-        ->with('status', "\"{$book->title}\" was removed from the catalog.");
+            ->route('books.index')
+            ->with('status', "\"{$book->title}\" was removed from the catalog.");
     }
 }
