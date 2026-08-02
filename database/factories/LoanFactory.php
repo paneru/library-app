@@ -65,4 +65,14 @@ class LoanFactory extends Factory
             ];
         });
     }
+
+    /**
+     * Indicate that the loan is currently active.
+     */
+    public function active(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'returned_at' => null,
+        ]);
+    }
 }

@@ -102,4 +102,9 @@ class Book extends Model
     {
         return $this->availableCopies() > 0;
     }
+
+    public function hasActiveLoans(): bool
+    {
+        return $this->loans()->active()->exists();
+    }
 }

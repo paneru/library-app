@@ -9,6 +9,8 @@ use App\Models\Book;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use App\Actions\DeleteBookAction;
 
 class BookController extends Controller
 {
@@ -100,16 +102,16 @@ class BookController extends Controller
     /**
      * Remove a book from the catalog.
      */
-    public function destroy(Book $book): RedirectResponse
+    public function destroy(Book $book, DeleteBookAction $deleteBook): RedirectResponse
     {
-        if ($book->activeLoansCount() > 0) {
-            return back()->with('error', 'This book cannot be removed while copies are still on loan.');
-        }
+        // Gate::authorize('delete', $book); TODO: enable once the AUTH is added to the app
 
-        $book->delete();
+        // If an exception is thrown inside execute(), Laravel automatically renders the redirect
+        // Throws exception -> handled by bootstrap/app.php -> redirects back with 302 + session error
+        $deleteBook->execute($book);
 
         return redirect()
-            ->route('books.index')
-            ->with('status', "\"{$book->title}\" was removed from the catalog.");
+        ->route('books.index')
+        ->with('status', "\"{$book->title}\" was removed from the catalog.");
     }
 }

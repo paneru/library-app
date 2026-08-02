@@ -3,6 +3,7 @@
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\Loan;
+use App\Models\User;
 
 test('the catalog lists books with their author and availability', function () {
     $author = Author::factory()->create(['name' => 'Ursula Le Guin']);
@@ -114,25 +115,37 @@ test('the copy count cannot drop below the number currently on loan', function (
     expect($book->fresh()->total_copies)->toBe(3);
 });
 
-test('a book with no active loans can be deleted', function () {
-    $book = Book::factory()->create();
+it('deletes a book with no active loans and redirects to index', function () {
+    $book = Book::factory()->create([
+        'title' => 'Clean Code',
+    ]);
+    
+    // Create a returned (inactive) loan for this book
     Loan::factory()->returned()->for($book)->create();
 
     $this->delete(route('books.destroy', $book))
-        ->assertRedirect(route('books.index'));
+        ->assertRedirect(route('books.index'))
+        ->assertSessionHas('status', '"Clean Code" was removed from the catalog.');
 
-    $this->assertDatabaseMissing('books', ['id' => $book->id]);
+    $this->assertDatabaseMissing('books', [
+        'id' => $book->id,
+    ]);
 });
 
-test('a book cannot be deleted while copies are on loan', function () {
+it('prevents deleting a book with active loans and redirects back with an error', function () {
     $book = Book::factory()->create();
-    Loan::factory()->for($book)->create();
+    
+    // Create an active loan for this book
+    Loan::factory()->active()->for($book)->create();
 
     $this->from(route('books.show', $book))
         ->delete(route('books.destroy', $book))
-        ->assertSessionHas('error');
+        ->assertRedirect(route('books.show', $book))
+        ->assertSessionHas('error', 'This book cannot be removed while copies are still on loan.');
 
-    $this->assertDatabaseHas('books', ['id' => $book->id]);
+    $this->assertDatabaseHas('books', [
+        'id' => $book->id,
+    ]);
 });
 
 test('the book detail page shows its loan history', function () {
