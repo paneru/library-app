@@ -57,8 +57,18 @@ class Book extends Model
     public function scopeWithActiveLoanCount(Builder $query): void
     {
         $query->withCount([
-            'loans as active_loans_count' => fn (Builder $loans) => $loans->active(),
+            'loans as active_loans_count' => $this->constrainToActiveLoans(...),
         ]);
+    }
+
+    /**
+     * Narrow a loans sub-query to loans that are still out.
+     *
+     * @param  Builder<Loan>  $loans
+     */
+    protected function constrainToActiveLoans(Builder $loans): void
+    {
+        $loans->active();
     }
 
     /**
