@@ -18,6 +18,13 @@ class Loan extends Model
     use HasFactory;
 
     /**
+     * The status filters the loan listing accepts.
+     *
+     * @var list<string>
+     */
+    public const STATUS_FILTERS = ['active', 'overdue', 'returned', 'all'];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -79,6 +86,89 @@ class Loan extends Model
     public function scopeOverdue(Builder $query): void
     {
         $query->active()->whereDate('due_at', '<', CarbonImmutable::today());
+    }
+
+    /**
+     * Narrow the listing to a single status, defaulting to active loans.
+     *
+     * @param  Builder<Loan>  $query
+     */
+    public function scopeFilterByStatus(Builder $query, string $filter): void
+    {
+        match ($filter) {
+            'overdue' => $query->overdue()->dueSoonest(),
+            'returned' => $query->returned()->latestReturned(),
+            'all' => $query->latestBorrowed(),
+            default => $query->active()->dueSoonest(),
+        };
+    }
+
+    /**
+     * Eager load everything the loan listings display.
+     *
+     * @param  Builder<Loan>  $query
+     */
+    public function scopeWithDetails(Builder $query): void
+    {
+        $query->with(['book.author', 'member']);
+    }
+
+    /**
+     * Eager load the book side only, for listings already scoped to a member.
+     *
+     * @param  Builder<Loan>  $query
+     */
+    public function scopeWithBookDetails(Builder $query): void
+    {
+        $query->with('book.author');
+    }
+
+    /**
+     * Order by the earliest due date first.
+     *
+     * @param  Builder<Loan>  $query
+     */
+    public function scopeDueSoonest(Builder $query): void
+    {
+        $query->orderBy('due_at');
+    }
+
+    /**
+     * Order by the most recently returned first.
+     *
+     * @param  Builder<Loan>  $query
+     */
+    public function scopeLatestReturned(Builder $query): void
+    {
+        $query->orderByDesc('returned_at');
+    }
+
+    /**
+     * Order by the most recently borrowed first.
+     *
+     * @param  Builder<Loan>  $query
+     */
+    public function scopeLatestBorrowed(Builder $query): void
+    {
+        $query->orderByDesc('borrowed_at');
+    }
+
+    /**
+     * Order loans that are still out ahead of returned ones, newest first.
+     *
+     * @param  Builder<Loan>  $query
+     */
+    public function scopeActiveFirst(Builder $query): void
+    {
+        $query->orderByRaw('returned_at is not null')->latestBorrowed();
+    }
+
+    /**
+     * Resolve a user-supplied status filter to one the listing supports.
+     */
+    public static function normalizeStatusFilter(?string $filter): string
+    {
+        return in_array($filter, self::STATUS_FILTERS, true) ? $filter : 'active';
     }
 
     /**

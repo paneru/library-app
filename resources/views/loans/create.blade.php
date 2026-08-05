@@ -46,7 +46,7 @@
                                     @disabled($atLimit)
                                 >
                                     {{ $member->name }}
-                                    ({{ $atLimit ? 'at loan limit' : $member->active_loans_count.' on loan' }})
+                                    ({{ $atLimit ? 'at loan limit' : $member->activeLoansCount().' on loan' }})
                                 </option>
                             @endforeach
                         </x-select>

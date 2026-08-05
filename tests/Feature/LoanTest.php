@@ -199,6 +199,18 @@ test('the loans index filters by status', function () {
         ->assertDontSee('Currently Borrowed');
 });
 
+test('an unrecognised status filter falls back to the active list', function () {
+    Loan::factory()->for(Book::factory()->create(['title' => 'Currently Borrowed']))->create();
+    Loan::factory()->returned()->for(Book::factory()->create(['title' => 'Back On Shelf']))->create();
+
+    $response = $this->get(route('loans.index', ['filter' => 'bogus']))
+        ->assertSuccessful()
+        ->assertSee('Currently Borrowed')
+        ->assertDontSee('Back On Shelf');
+
+    expect($response->viewData('filter'))->toBe('active');
+});
+
 test('the checkout form renders', function () {
     Book::factory()->create();
     Member::factory()->create();

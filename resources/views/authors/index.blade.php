@@ -18,7 +18,8 @@
                                 <p class="mt-0.5 max-w-2xl text-sm text-gray-500 dark:text-gray-400">{{ str($author->bio)->limit(120) }}</p>
                             @endif
                         </div>
-                        <x-badge>{{ $author->books_count }} {{ str('book')->plural($author->books_count) }}</x-badge>
+                        @php($bookCount = $author->booksCount())
+                        <x-badge>{{ $bookCount }} {{ str('book')->plural($bookCount) }}</x-badge>
                     </li>
                 @endforeach
             </ul>

@@ -72,6 +72,16 @@ class Book extends Model
     }
 
     /**
+     * Order books by title.
+     *
+     * @param  Builder<Book>  $query
+     */
+    public function scopeAlphabetical(Builder $query): void
+    {
+        $query->orderBy('title');
+    }
+
+    /**
      * Filter books by title, ISBN, or author name.
      *
      * @param  Builder<Book>  $query
@@ -116,5 +126,13 @@ class Book extends Model
     public function hasActiveLoans(): bool
     {
         return $this->loans()->active()->exists();
+    }
+
+    /**
+     * The number of physical copies held across the whole catalog.
+     */
+    public static function totalCopies(): int
+    {
+        return (int) static::sum('total_copies');
     }
 }

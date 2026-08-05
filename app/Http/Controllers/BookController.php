@@ -24,7 +24,7 @@ class BookController extends Controller
             ->with('author')
             ->withActiveLoanCount()
             ->search($search)
-            ->orderBy('title')
+            ->alphabetical()
             ->paginate(15)
             ->withQueryString();
 
@@ -40,7 +40,7 @@ class BookController extends Controller
     public function create(): View
     {
         return view('books.create', [
-            'authors' => Author::orderBy('name')->get(),
+            'authors' => Author::alphabetical()->get(),
         ]);
     }
 
@@ -69,8 +69,7 @@ class BookController extends Controller
             'book' => $book,
             'loans' => $book->loans()
                 ->with('member')
-                ->orderByRaw('returned_at is not null')
-                ->orderByDesc('borrowed_at')
+                ->activeFirst()
                 ->get(),
         ]);
     }
@@ -82,7 +81,7 @@ class BookController extends Controller
     {
         return view('books.edit', [
             'book' => $book,
-            'authors' => Author::orderBy('name')->get(),
+            'authors' => Author::alphabetical()->get(),
         ]);
     }
 

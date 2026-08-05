@@ -16,12 +16,12 @@ class DashboardController extends Controller
     {
         return view('dashboard', [
             'bookCount' => Book::count(),
-            'copyCount' => (int) Book::sum('total_copies'),
+            'copyCount' => Book::totalCopies(),
             'memberCount' => Member::count(),
             'activeLoanCount' => Loan::active()->count(),
             'overdueLoans' => Loan::overdue()
-                ->with(['book.author', 'member'])
-                ->orderBy('due_at')
+                ->withDetails()
+                ->dueSoonest()
                 ->get(),
         ]);
     }

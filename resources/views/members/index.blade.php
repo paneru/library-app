@@ -29,7 +29,7 @@
                                 <td class="px-5 py-3 text-gray-500 dark:text-gray-400">{{ $member->joined_at->format('M j, Y') }}</td>
                                 <td class="px-5 py-3">
                                     <x-badge :variant="$member->hasReachedLoanLimit() ? 'warning' : 'neutral'">
-                                        {{ $member->active_loans_count }} of {{ config('library.max_active_loans_per_member') }}
+                                        {{ $member->activeLoansCount() }} of {{ config('library.max_active_loans_per_member') }}
                                     </x-badge>
                                 </td>
                             </tr>

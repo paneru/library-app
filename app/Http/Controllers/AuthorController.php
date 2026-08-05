@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\DeleteAuthorAction;
 use App\Http\Requests\StoreAuthorRequest;
 use App\Http\Requests\UpdateAuthorRequest;
 use App\Models\Author;
@@ -16,8 +17,8 @@ class AuthorController extends Controller
     public function index(): View
     {
         return view('authors.index', [
-            'authors' => Author::withCount('books')
-                ->orderBy('name')
+            'authors' => Author::withBookCount()
+                ->alphabetical()
                 ->paginate(20),
         ]);
     }
@@ -51,7 +52,7 @@ class AuthorController extends Controller
             'author' => $author,
             'books' => $author->books()
                 ->withActiveLoanCount()
-                ->orderBy('title')
+                ->alphabetical()
                 ->get(),
         ]);
     }
@@ -79,13 +80,9 @@ class AuthorController extends Controller
     /**
      * Remove an author, along with their books.
      */
-    public function destroy(Author $author): RedirectResponse
+    public function destroy(Author $author, DeleteAuthorAction $deleteAuthor): RedirectResponse
     {
-        if ($author->books()->exists()) {
-            return back()->with('error', 'Reassign or remove this author\'s books before deleting them.');
-        }
-
-        $author->delete();
+        $deleteAuthor->execute($author);
 
         return redirect()
             ->route('authors.index')

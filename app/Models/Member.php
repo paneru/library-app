@@ -60,11 +60,29 @@ class Member extends Model
     }
 
     /**
+     * Order members by name.
+     *
+     * @param  Builder<Member>  $query
+     */
+    public function scopeAlphabetical(Builder $query): void
+    {
+        $query->orderBy('name');
+    }
+
+    /**
      * The number of books this member currently has out.
      */
     public function activeLoansCount(): int
     {
         return (int) ($this->active_loans_count ?? $this->loans()->active()->count());
+    }
+
+    /**
+     * Determine whether this member still has a book out.
+     */
+    public function hasActiveLoans(): bool
+    {
+        return $this->loans()->active()->exists();
     }
 
     /**

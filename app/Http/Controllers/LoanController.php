@@ -2,15 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\CheckOutBookAction;
+use App\Actions\ReturnLoanAction;
 use App\Http\Requests\StoreLoanRequest;
 use App\Models\Book;
 use App\Models\Loan;
 use App\Models\Member;
-use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class LoanController extends Controller
 {
@@ -19,19 +19,14 @@ class LoanController extends Controller
      */
     public function index(Request $request): View
     {
-        $filter = $request->string('filter')->value() ?: 'active';
-
-        $loans = Loan::query()
-            ->with(['book.author', 'member'])
-            ->when($filter === 'active', fn ($query) => $query->active()->orderBy('due_at'))
-            ->when($filter === 'overdue', fn ($query) => $query->overdue()->orderBy('due_at'))
-            ->when($filter === 'returned', fn ($query) => $query->returned()->orderByDesc('returned_at'))
-            ->when($filter === 'all', fn ($query) => $query->orderByDesc('borrowed_at'))
-            ->paginate(20)
-            ->withQueryString();
+        $filter = Loan::normalizeStatusFilter($request->string('filter')->value());
 
         return view('loans.index', [
-            'loans' => $loans,
+            'loans' => Loan::query()
+                ->withDetails()
+                ->filterByStatus($filter)
+                ->paginate(20)
+                ->withQueryString(),
             'filter' => $filter,
         ]);
     }
@@ -42,8 +37,8 @@ class LoanController extends Controller
     public function create(Request $request): View
     {
         return view('loans.create', [
-            'books' => Book::with('author')->withActiveLoanCount()->orderBy('title')->get(),
-            'members' => Member::withActiveLoanCount()->orderBy('name')->get(),
+            'books' => Book::with('author')->withActiveLoanCount()->alphabetical()->get(),
+            'members' => Member::withActiveLoanCount()->alphabetical()->get(),
             'selectedBookId' => $request->integer('book_id') ?: null,
             'selectedMemberId' => $request->integer('member_id') ?: null,
         ]);
@@ -52,18 +47,9 @@ class LoanController extends Controller
     /**
      * Check a book out to a member.
      */
-    public function store(StoreLoanRequest $request): RedirectResponse
+    public function store(StoreLoanRequest $request, CheckOutBookAction $checkOutBook): RedirectResponse
     {
-        $borrowedAt = CarbonImmutable::today();
-
-        $loan = DB::transaction(function () use ($request, $borrowedAt): Loan {
-            return Loan::create([
-                ...$request->validated(),
-                'borrowed_at' => $borrowedAt,
-                'due_at' => $borrowedAt->addDays(config('library.loan_period_days')),
-                'returned_at' => null,
-            ]);
-        });
+        $loan = $checkOutBook->execute($request->validated());
 
         $loan->load(['book', 'member']);
 
@@ -75,13 +61,9 @@ class LoanController extends Controller
     /**
      * Record the return of a borrowed book.
      */
-    public function returnBook(Loan $loan): RedirectResponse
+    public function returnBook(Loan $loan, ReturnLoanAction $returnLoan): RedirectResponse
     {
-        if (! $loan->is_active) {
-            return back()->with('error', 'This loan has already been returned.');
-        }
-
-        $loan->update(['returned_at' => CarbonImmutable::today()]);
+        $returnLoan->execute($loan);
 
         $loan->load(['book', 'member']);
 

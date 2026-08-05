@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\DeleteMemberAction;
 use App\Http\Requests\StoreMemberRequest;
 use App\Http\Requests\UpdateMemberRequest;
 use App\Models\Member;
@@ -17,7 +18,7 @@ class MemberController extends Controller
     {
         return view('members.index', [
             'members' => Member::withActiveLoanCount()
-                ->orderBy('name')
+                ->alphabetical()
                 ->paginate(20),
         ]);
     }
@@ -51,13 +52,13 @@ class MemberController extends Controller
             'member' => $member,
             'currentLoans' => $member->loans()
                 ->active()
-                ->with('book.author')
-                ->orderBy('due_at')
+                ->withBookDetails()
+                ->dueSoonest()
                 ->get(),
             'pastLoans' => $member->loans()
                 ->returned()
-                ->with('book.author')
-                ->orderByDesc('returned_at')
+                ->withBookDetails()
+                ->latestReturned()
                 ->get(),
         ]);
     }
@@ -85,13 +86,9 @@ class MemberController extends Controller
     /**
      * Remove a member from the register.
      */
-    public function destroy(Member $member): RedirectResponse
+    public function destroy(Member $member, DeleteMemberAction $deleteMember): RedirectResponse
     {
-        if ($member->activeLoansCount() > 0) {
-            return back()->with('error', 'This member still has books on loan and cannot be removed.');
-        }
-
-        $member->delete();
+        $deleteMember->execute($member);
 
         return redirect()
             ->route('members.index')
